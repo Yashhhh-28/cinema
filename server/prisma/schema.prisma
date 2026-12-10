@@ -1,0 +1,171 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  STAFF
+  CUSTOMER
+}
+
+enum SeatType {
+  REGULAR
+  PREMIUM
+  RECLINER
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  SUCCESS
+  FAILED
+  REFUNDED
+}
+
+model User {
+  id           Int        @id @default(autoincrement())
+  name         String
+  email        String     @unique
+  passwordHash String
+  role         Role       @default(CUSTOMER)
+  // bumped on logout to revoke every refresh token issued before
+  tokenVersion Int        @default(0)
+  createdAt    DateTime   @default(now())
+  bookings     Booking[]
+  seatLocks    SeatLock[]
+}
+
+model Movie {
+  id           Int      @id @default(autoincrement())
+  title        String
+  description  String   @db.Text
+  genre        String
+  language     String
+  durationMins Int
+  rating       Float
+  posterUrl    String?  @db.VarChar(1000)
+  releaseDate  DateTime
+  shows        Show[]
+
+  @@index([genre])
+  @@index([language])
+}
+
+model Theatre {
+  id      Int      @id @default(autoincrement())
+  name    String
+  city    String
+  address String
+  screens Screen[]
+
+  @@index([city])
+}
+
+model Screen {
+  id         Int     @id @default(autoincrement())
+  theatreId  Int
+  theatre    Theatre @relation(fields: [theatreId], references: [id], onDelete: Cascade)
+  name       String
+  totalSeats Int
+  seats      Seat[]
+  shows      Show[]
+}
+
+model Seat {
+  id           Int           @id @default(autoincrement())
+  screenId     Int
+  screen       Screen        @relation(fields: [screenId], references: [id], onDelete: Cascade)
+  row          String        @db.VarChar(2)
+  number       Int
+  type         SeatType      @default(REGULAR)
+  bookingSeats BookingSeat[]
+  seatLocks    SeatLock[]
+
+  @@unique([screenId, row, number])
+}
+
+model Show {
+  id           Int           @id @default(autoincrement())
+  movieId      Int
+  movie        Movie         @relation(fields: [movieId], references: [id], onDelete: Restrict)
+  screenId     Int
+  screen       Screen        @relation(fields: [screenId], references: [id], onDelete: Restrict)
+  startTime    DateTime
+  endTime      DateTime
+  basePrice    Decimal       @db.Decimal(10, 2)
+  bookings     Booking[]
+  // only active (non-cancelled) seats: cancelled rows have showId = null
+  bookingSeats BookingSeat[]
+  seatLocks    SeatLock[]
+
+  @@index([screenId, startTime])
+  @@index([startTime])
+}
+
+model Booking {
+  // cuid, not autoincrement: the id is printed in the ticket QR, so it must not be guessable
+  id          String        @id @default(cuid())
+  userId      Int
+  user        User          @relation(fields: [userId], references: [id])
+  showId      Int
+  show        Show          @relation(fields: [showId], references: [id], onDelete: Restrict)
+  status      BookingStatus @default(PENDING)
+  totalAmount Decimal       @db.Decimal(10, 2)
+  createdAt   DateTime      @default(now())
+  seats       BookingSeat[]
+  payment     Payment?
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+model BookingSeat {
+  id        Int     @id @default(autoincrement())
+  bookingId String
+  booking   Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  // set to NULL on cancellation: MySQL allows many NULLs in a unique index, so the seat is freed
+  // while the row stays for booking history
+  showId    Int?
+  show      Show?   @relation(fields: [showId], references: [id])
+  seatId    Int
+  seat      Seat    @relation(fields: [seatId], references: [id])
+  price     Decimal @db.Decimal(10, 2)
+
+  @@unique([showId, seatId])
+}
+
+model SeatLock {
+  showId    Int
+  show      Show     @relation(fields: [showId], references: [id], onDelete: Cascade)
+  seatId    Int
+  seat      Seat     @relation(fields: [seatId], references: [id], onDelete: Cascade)
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+
+  // composite PK: at most one holder per seat per show
+  @@id([showId, seatId])
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Payment {
+  id             Int           @id @default(autoincrement())
+  bookingId      String        @unique
+  booking        Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  amount         Decimal       @db.Decimal(10, 2)
+  method         String
+  status         PaymentStatus
+  transactionRef String        @unique
+  createdAt      DateTime      @default(now())
+}
