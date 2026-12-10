@@ -6,7 +6,9 @@ import { App } from './App';
 import './index.css';
 
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: (n, e) => n < 2 && !('status' in e && Number(e.status) < 500), staleTime: 15_000 } },
+  defaultOptions: {
+    queries: { retry: (n, e) => n < 2 && !('status' in e && Number(e.status) < 500), staleTime: 15_000 },
+  },
 });
 
 createRoot(document.getElementById('root')!).render(

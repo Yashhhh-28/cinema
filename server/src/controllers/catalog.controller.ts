@@ -43,7 +43,9 @@ export const deleteTheatre = async (req: Request, res: Response) => {
   res.status(204).end();
 };
 export const createScreen = async (req: Request, res: Response) => {
-  res.status(201).json({ data: await theatres.createScreen(idParam(req), theatres.screenSchema.parse(req.body)) });
+  res
+    .status(201)
+    .json({ data: await theatres.createScreen(idParam(req), theatres.screenSchema.parse(req.body)) });
 };
 export const renameScreen = async (req: Request, res: Response) => {
   const { name } = theatres.theatreSchema.pick({ name: true }).parse(req.body);

@@ -8,7 +8,8 @@ export function RequireRole({ roles, children }: { roles?: Role[]; children: Rea
   const location = useLocation();
   if (!ready) return <Loading />;
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
-  if (roles && !roles.includes(user.role)) return <p className="text-lg">You don't have access to this page.</p>;
+  if (roles && !roles.includes(user.role))
+    return <p className="text-lg">You don't have access to this page.</p>;
   return children;
 }
 

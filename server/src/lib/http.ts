@@ -13,7 +13,8 @@ export class AppError extends Error {
 
 export const notFound = (what = 'Resource') => new AppError(404, `${what} not found`, 'NOT_FOUND');
 
-export const idParam = (req: Request, name = 'id') => z.coerce.number().int().positive().parse(req.params[name]);
+export const idParam = (req: Request, name = 'id') =>
+  z.coerce.number().int().positive().parse(req.params[name]);
 
 export const pageSchema = z.object({
   page: z.coerce.number().int().min(1).default(1),

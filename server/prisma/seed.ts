@@ -5,11 +5,32 @@ import { seatLayout } from '../src/lib/seats';
 const prisma = new PrismaClient();
 
 const movies = [
-  ['The Last Lighthouse', 'A keeper on a remote island uncovers a signal from the deep.', 'Thriller', 'English', 128, 8.1],
+  [
+    'The Last Lighthouse',
+    'A keeper on a remote island uncovers a signal from the deep.',
+    'Thriller',
+    'English',
+    128,
+    8.1,
+  ],
   ['Monsoon Letters', 'Two strangers fall in love through misdelivered mail.', 'Romance', 'Hindi', 142, 7.6],
-  ['Circuit Breakers', 'A ragtag team of engineers races to stop a rogue grid AI.', 'Sci-Fi', 'English', 117, 7.9],
+  [
+    'Circuit Breakers',
+    'A ragtag team of engineers races to stop a rogue grid AI.',
+    'Sci-Fi',
+    'English',
+    117,
+    7.9,
+  ],
   ['Kaadu', 'A forest ranger confronts poachers in the Western Ghats.', 'Action', 'Tamil', 151, 8.4],
-  ['Paper Kites', 'A grandfather and granddaughter build kites for a city festival.', 'Drama', 'Hindi', 109, 7.2],
+  [
+    'Paper Kites',
+    'A grandfather and granddaughter build kites for a city festival.',
+    'Drama',
+    'Hindi',
+    109,
+    7.2,
+  ],
   ['Laugh Track', 'A failing sitcom writer accidentally becomes a viral star.', 'Comedy', 'English', 98, 6.9],
 ] as const;
 
@@ -66,7 +87,12 @@ async function main() {
       const seats = seatLayout(rows, cols, prem, rec);
       screens.push(
         await prisma.screen.create({
-          data: { theatreId: theatre.id, name, totalSeats: seats.length, seats: { createMany: { data: seats } } },
+          data: {
+            theatreId: theatre.id,
+            name,
+            totalSeats: seats.length,
+            seats: { createMany: { data: seats } },
+          },
         }),
       );
     }
@@ -97,7 +123,11 @@ async function main() {
   }
   // a few paid bookings so the dashboard has data
   const customer = await prisma.user.findUniqueOrThrow({ where: { email: 'customer@cinema.local' } });
-  const firstShows = await prisma.show.findMany({ orderBy: { startTime: 'asc' }, take: 4, include: { screen: { include: { seats: { take: 3 } } } } });
+  const firstShows = await prisma.show.findMany({
+    orderBy: { startTime: 'asc' },
+    take: 4,
+    include: { screen: { include: { seats: { take: 3 } } } },
+  });
   for (const [i, show] of firstShows.entries()) {
     const seats = show.screen.seats.slice(0, i + 1);
     const total = show.basePrice.mul(seats.length);
@@ -108,12 +138,16 @@ async function main() {
         status: 'CONFIRMED',
         totalAmount: total,
         seats: { create: seats.map((s) => ({ showId: show.id, seatId: s.id, price: show.basePrice })) },
-        payment: { create: { amount: total, method: 'CARD', status: 'SUCCESS', transactionRef: `SEED-${show.id}` } },
+        payment: {
+          create: { amount: total, method: 'CARD', status: 'SUCCESS', transactionRef: `SEED-${show.id}` },
+        },
       },
     });
   }
 
-  console.log('Seeded: admin@cinema.local / Admin@123, staff@cinema.local / Staff@123, customer@cinema.local / Customer@123');
+  console.log(
+    'Seeded: admin@cinema.local / Admin@123, staff@cinema.local / Staff@123, customer@cinema.local / Customer@123',
+  );
 }
 
 main()

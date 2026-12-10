@@ -7,7 +7,11 @@ import { seatPrice } from '../lib/seats';
 import { charge, PAYMENT_METHODS } from './payment.service';
 
 export const seatIdsSchema = z.object({
-  seatIds: z.array(z.number().int().positive()).min(1).max(10).refine((a) => new Set(a).size === a.length, 'Duplicate seats'),
+  seatIds: z
+    .array(z.number().int().positive())
+    .min(1)
+    .max(10)
+    .refine((a) => new Set(a).size === a.length, 'Duplicate seats'),
 });
 export const checkoutSchema = seatIdsSchema.extend({
   showId: z.number().int().positive(),
@@ -55,7 +59,10 @@ export async function seatMap(showId: number, userId: number) {
  * The SeatLock primary key (showId, seatId) makes concurrent holds on one seat impossible.
  */
 export async function lockSeats(showId: number, userId: number, seatIds: number[]) {
-  const show = await prisma.show.findUnique({ where: { id: showId }, select: { screenId: true, startTime: true } });
+  const show = await prisma.show.findUnique({
+    where: { id: showId },
+    select: { screenId: true, startTime: true },
+  });
   if (!show) throw notFound('Show');
   if (show.startTime <= new Date()) throw new AppError(400, 'Show has already started', 'SHOW_STARTED');
   const valid = await prisma.seat.count({ where: { id: { in: seatIds }, screenId: show.screenId } });
@@ -72,11 +79,14 @@ export async function lockSeats(showId: number, userId: number, seatIds: number[
       });
       if (await tx.bookingSeat.count({ where: { showId, seatId: { in: seatIds } } }))
         throw new AppError(409, 'Some seats are already booked', 'SEAT_TAKEN');
-      await tx.seatLock.createMany({ data: seatIds.map((seatId) => ({ showId, seatId, userId, expiresAt })) });
+      await tx.seatLock.createMany({
+        data: seatIds.map((seatId) => ({ showId, seatId, userId, expiresAt })),
+      });
       return { expiresAt };
     });
   } catch (e) {
-    if (isUniqueViolation(e)) throw new AppError(409, 'Some seats were just taken by someone else', 'SEAT_TAKEN');
+    if (isUniqueViolation(e))
+      throw new AppError(409, 'Some seats were just taken by someone else', 'SEAT_TAKEN');
     throw e;
   }
 }
@@ -93,7 +103,10 @@ export const bookingInclude = {
 
 /** Frees the seats of a booking and marks it cancelled; returns false if it was already cancelled. */
 async function release(tx: Prisma.TransactionClient, id: string) {
-  const r = await tx.booking.updateMany({ where: { id, status: { not: 'CANCELLED' } }, data: { status: 'CANCELLED' } });
+  const r = await tx.booking.updateMany({
+    where: { id, status: { not: 'CANCELLED' } },
+    data: { status: 'CANCELLED' },
+  });
   if (!r.count) return false;
   // showId = NULL drops the rows out of UNIQUE(showId, seatId), freeing the seats; history keeps seatId
   await tx.bookingSeat.updateMany({ where: { bookingId: id }, data: { showId: null } });
@@ -117,15 +130,24 @@ export async function checkout(userId: number, { showId, seatIds, method }: z.in
         include: { seat: true },
       });
       if (locks.length !== seatIds.length)
-        throw new AppError(409, 'Your seat hold is missing or expired. Please select seats again.', 'LOCK_EXPIRED');
-      const items = locks.map((l) => ({ showId, seatId: l.seatId, price: seatPrice(show.basePrice, l.seat.type) }));
+        throw new AppError(
+          409,
+          'Your seat hold is missing or expired. Please select seats again.',
+          'LOCK_EXPIRED',
+        );
+      const items = locks.map((l) => ({
+        showId,
+        seatId: l.seatId,
+        price: seatPrice(show.basePrice, l.seat.type),
+      }));
       const totalAmount = items.reduce((sum, i) => sum.add(i.price), new Prisma.Decimal(0));
       const b = await tx.booking.create({ data: { userId, showId, totalAmount, seats: { create: items } } });
       await tx.seatLock.deleteMany({ where: { showId, userId } });
       return b;
     });
   } catch (e) {
-    if (isUniqueViolation(e)) throw new AppError(409, 'Some seats were just booked by someone else', 'SEAT_TAKEN');
+    if (isUniqueViolation(e))
+      throw new AppError(409, 'Some seats were just booked by someone else', 'SEAT_TAKEN');
     throw e;
   }
 
@@ -134,7 +156,13 @@ export async function checkout(userId: number, { showId, seatIds, method }: z.in
     await prisma.$transaction(async (tx) => {
       await release(tx, booking.id);
       await tx.payment.create({
-        data: { bookingId: booking.id, amount: booking.totalAmount, method, status: 'FAILED', transactionRef: result.ref },
+        data: {
+          bookingId: booking.id,
+          amount: booking.totalAmount,
+          method,
+          status: 'FAILED',
+          transactionRef: result.ref,
+        },
       });
     });
     throw new AppError(402, 'Payment was declined', 'PAYMENT_FAILED');
@@ -143,7 +171,9 @@ export async function checkout(userId: number, { showId, seatIds, method }: z.in
     where: { id: booking.id },
     data: {
       status: 'CONFIRMED',
-      payment: { create: { amount: booking.totalAmount, method, status: 'SUCCESS', transactionRef: result.ref } },
+      payment: {
+        create: { amount: booking.totalAmount, method, status: 'SUCCESS', transactionRef: result.ref },
+      },
     },
     include: bookingInclude,
   });
@@ -152,7 +182,12 @@ export async function checkout(userId: number, { showId, seatIds, method }: z.in
 export async function myBookings(userId: number, page: Page) {
   const where = { userId };
   const [data, total] = await Promise.all([
-    prisma.booking.findMany({ where, include: bookingInclude, orderBy: { createdAt: 'desc' }, ...pageArgs(page) }),
+    prisma.booking.findMany({
+      where,
+      include: bookingInclude,
+      orderBy: { createdAt: 'desc' },
+      ...pageArgs(page),
+    }),
     prisma.booking.count({ where }),
   ]);
   return paged(data, total, page);
@@ -168,11 +203,16 @@ export async function getBooking(id: string, user: { id: number; role: Role }) {
 export async function cancel(id: string, user: { id: number; role: Role }) {
   const b = await prisma.booking.findUnique({ where: { id }, include: { show: true } });
   if (!b || (b.userId !== user.id && user.role !== 'ADMIN')) throw notFound('Booking');
-  if (b.show.startTime <= new Date()) throw new AppError(400, 'Cannot cancel after the show has started', 'SHOW_STARTED');
+  if (b.show.startTime <= new Date())
+    throw new AppError(400, 'Cannot cancel after the show has started', 'SHOW_STARTED');
   await prisma.$transaction(async (tx) => {
-    if (!(await release(tx, id))) throw new AppError(400, 'Booking is already cancelled', 'ALREADY_CANCELLED');
+    if (!(await release(tx, id)))
+      throw new AppError(400, 'Booking is already cancelled', 'ALREADY_CANCELLED');
     // shortcut: mock refund is just a status flip; call the gateway's refund API here with a real provider
-    await tx.payment.updateMany({ where: { bookingId: id, status: 'SUCCESS' }, data: { status: 'REFUNDED' } });
+    await tx.payment.updateMany({
+      where: { bookingId: id, status: 'SUCCESS' },
+      data: { status: 'REFUNDED' },
+    });
   });
   return getBooking(id, user);
 }

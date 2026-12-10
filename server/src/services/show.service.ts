@@ -27,7 +27,10 @@ export async function list(q: z.infer<typeof showQuery>) {
   const where: Prisma.ShowWhereInput = {
     ...(q.movieId && { movieId: q.movieId }),
     ...((q.theatreId || q.city) && {
-      screen: { ...(q.theatreId && { theatreId: q.theatreId }), ...(q.city && { theatre: { city: q.city } }) },
+      screen: {
+        ...(q.theatreId && { theatreId: q.theatreId }),
+        ...(q.city && { theatre: { city: q.city } }),
+      },
     }),
     startTime: {
       ...(q.date && dayRange(q.date)),
@@ -46,7 +49,9 @@ export const get = (id: number) => prisma.show.findUniqueOrThrow({ where: { id }
 /** Writes a show; the screen row lock serialises concurrent writes to one screen so overlaps can't slip in. */
 async function save(data: z.infer<typeof showSchema>, id?: number) {
   return prisma.$transaction(async (tx) => {
-    const locked = await tx.$queryRaw<unknown[]>`SELECT id FROM \`Screen\` WHERE id = ${data.screenId} FOR UPDATE`;
+    const locked = await tx.$queryRaw<
+      unknown[]
+    >`SELECT id FROM \`Screen\` WHERE id = ${data.screenId} FOR UPDATE`;
     if (!locked.length) throw notFound('Screen');
     const movie = await tx.movie.findUnique({ where: { id: data.movieId } });
     if (!movie) throw notFound('Movie');
@@ -70,10 +75,22 @@ async function save(data: z.infer<typeof showSchema>, id?: number) {
 export const create = (data: z.infer<typeof showSchema>) => save(data);
 
 export async function update(id: number, patch: Partial<z.infer<typeof showSchema>>) {
-  const cur = await prisma.show.findUniqueOrThrow({ where: { id }, include: { _count: { select: { bookings: true } } } });
+  const cur = await prisma.show.findUniqueOrThrow({
+    where: { id },
+    include: { _count: { select: { bookings: true } } },
+  });
   if (patch.screenId && patch.screenId !== cur.screenId && cur._count.bookings)
     throw new AppError(409, 'Cannot move a show with bookings to another screen', 'HAS_BOOKINGS');
-  return save({ movieId: cur.movieId, screenId: cur.screenId, startTime: cur.startTime, basePrice: Number(cur.basePrice), ...patch }, id);
+  return save(
+    {
+      movieId: cur.movieId,
+      screenId: cur.screenId,
+      startTime: cur.startTime,
+      basePrice: Number(cur.basePrice),
+      ...patch,
+    },
+    id,
+  );
 }
 
 export const remove = (id: number) => prisma.show.delete({ where: { id } });

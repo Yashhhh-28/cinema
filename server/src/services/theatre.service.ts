@@ -49,7 +49,8 @@ export async function createScreen(theatreId: number, s: z.infer<typeof screenSc
 }
 
 // layout is fixed after creation: changing it would orphan booked seats
-export const renameScreen = (id: number, name: string) => prisma.screen.update({ where: { id }, data: { name } });
+export const renameScreen = (id: number, name: string) =>
+  prisma.screen.update({ where: { id }, data: { name } });
 
 export const screenSeats = (id: number) =>
   prisma.seat.findMany({ where: { screenId: id }, orderBy: [{ row: 'asc' }, { number: 'asc' }] });

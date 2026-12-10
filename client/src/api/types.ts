@@ -1,6 +1,9 @@
 export type Role = 'ADMIN' | 'STAFF' | 'CUSTOMER';
 export type User = { id: number; name: string; email: string; role: Role; createdAt: string };
-export type Paged<T> = { data: T[]; meta: { page: number; limit: number; total: number; totalPages: number } };
+export type Paged<T> = {
+  data: T[];
+  meta: { page: number; limit: number; total: number; totalPages: number };
+};
 
 export type Movie = {
   id: number;
@@ -27,7 +30,14 @@ export type Show = {
 };
 export type SeatType = 'REGULAR' | 'PREMIUM' | 'RECLINER';
 export type SeatStatus = 'AVAILABLE' | 'LOCKED' | 'BOOKED' | 'MINE';
-export type Seat = { id: number; row: string; number: number; type: SeatType; price: string; status: SeatStatus };
+export type Seat = {
+  id: number;
+  row: string;
+  number: number;
+  type: SeatType;
+  price: string;
+  status: SeatStatus;
+};
 export type SeatMap = { show: Show; seats: Seat[]; lockExpiresAt: string | null };
 
 export type BookingStatus = 'PENDING' | 'CONFIRMED' | 'CANCELLED';
@@ -42,7 +52,11 @@ export type Booking = {
   user: { id: number; name: string; email: string };
 };
 
-export type ShowWithCount = Show & { bookedSeats?: number; occupancy?: number; _count?: { bookingSeats: number } };
+export type ShowWithCount = Show & {
+  bookedSeats?: number;
+  occupancy?: number;
+  _count?: { bookingSeats: number };
+};
 export type Dashboard = {
   totals: { revenue: number; bookings: number };
   revenueByDay: { date: string; revenue: number; bookings: number }[];

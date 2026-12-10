@@ -20,7 +20,11 @@ const seatStyle: Record<Seat['status'], string> = {
   BOOKED: 'bg-booked border-2 border-booked cursor-not-allowed text-white/80',
 };
 // available seats show their class by border colour; others by state
-const availableBorder = { REGULAR: 'border-ink/25', PREMIUM: 'border-brass', RECLINER: 'border-brass bg-brass/15' };
+const availableBorder = {
+  REGULAR: 'border-ink/25',
+  PREMIUM: 'border-brass',
+  RECLINER: 'border-brass bg-brass/15',
+};
 const typeLabel = { REGULAR: 'Regular', PREMIUM: 'Premium', RECLINER: 'Recliner' };
 
 export function SeatSelectPage() {
@@ -31,7 +35,11 @@ export function SeatSelectPage() {
   const key = ['seatmap', id];
 
   // poll so seats taken by others show up while you choose
-  const map = useQuery({ queryKey: key, queryFn: () => api<{ data: SeatMap }>(`/shows/${id}/seats`), refetchInterval: 5000 });
+  const map = useQuery({
+    queryKey: key,
+    queryFn: () => api<{ data: SeatMap }>(`/shows/${id}/seats`),
+    refetchInterval: 5000,
+  });
   const seats = map.data?.data.seats ?? [];
   const mine = seats.filter((s) => s.status === 'MINE');
   const left = useCountdown(map.data?.data.lockExpiresAt ?? null);
@@ -45,7 +53,10 @@ export function SeatSelectPage() {
   });
   const pay = useMutation({
     mutationFn: () =>
-      api<{ data: Booking }>('/bookings', { method: 'POST', body: { showId: Number(id), seatIds: mine.map((s) => s.id), method } }),
+      api<{ data: Booking }>('/bookings', {
+        method: 'POST',
+        body: { showId: Number(id), seatIds: mine.map((s) => s.id), method },
+      }),
     onSuccess: ({ data }) => {
       qc.invalidateQueries({ queryKey: ['bookings'] });
       navigate(`/tickets/${data.id}`);
@@ -70,7 +81,9 @@ export function SeatSelectPage() {
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_300px]">
       <section aria-labelledby="seat-h" className="min-w-0">
-        <h1 id="seat-h" className="text-3xl font-extrabold">{show.movie.title}</h1>
+        <h1 id="seat-h" className="text-3xl font-extrabold">
+          {show.movie.title}
+        </h1>
         <p className="mt-1 text-ink/70">
           {show.screen.theatre.name}, {show.screen.name}. {dateTime(show.startTime)}
         </p>
@@ -83,7 +96,9 @@ export function SeatSelectPage() {
           <div className="mx-auto w-max space-y-2">
             {rows.map(([row, rs]) => (
               <div key={row} className="flex items-center gap-1.5">
-                <span className="w-5 text-right text-xs font-bold text-white/60" aria-hidden>{row}</span>
+                <span className="w-5 text-right text-xs font-bold text-white/60" aria-hidden>
+                  {row}
+                </span>
                 {rs!.map((s) => (
                   <button
                     key={s.id}
@@ -101,12 +116,12 @@ export function SeatSelectPage() {
             ))}
           </div>
           <ul className="mt-8 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-white/80">
-            <Legend cls={seatStyle.AVAILABLE + " " + availableBorder.REGULAR} label="Regular" />
+            <Legend cls={seatStyle.AVAILABLE + ' ' + availableBorder.REGULAR} label="Regular" />
             <Legend cls={seatStyle.MINE} label="Your seats" />
             <Legend cls={seatStyle.LOCKED} label="Held by someone" />
             <Legend cls={seatStyle.BOOKED} label="Booked" />
-            <Legend cls={seatStyle.AVAILABLE + " " + availableBorder.PREMIUM} label="Premium 1.5×" />
-            <Legend cls={seatStyle.AVAILABLE + " " + availableBorder.RECLINER} label="Recliner 2×" />
+            <Legend cls={seatStyle.AVAILABLE + ' ' + availableBorder.PREMIUM} label="Premium 1.5×" />
+            <Legend cls={seatStyle.AVAILABLE + ' ' + availableBorder.RECLINER} label="Recliner 2×" />
           </ul>
         </div>
       </section>
@@ -121,7 +136,8 @@ export function SeatSelectPage() {
               {mine.map((s) => (
                 <li key={s.id} className="flex justify-between">
                   <span>
-                    {s.row}{s.number} <span className="text-ink/60">{typeLabel[s.type]}</span>
+                    {s.row}
+                    {s.number} <span className="text-ink/60">{typeLabel[s.type]}</span>
                   </span>
                   <span>{money(s.price)}</span>
                 </li>
@@ -131,21 +147,39 @@ export function SeatSelectPage() {
               <span>Total</span>
               <span>{money(total)}</span>
             </p>
-            <p className={`mt-2 text-sm ${left !== null && left < 60 ? 'font-bold text-velvet' : 'text-ink/70'}`}>
-              {expired ? 'Your hold expired. Pick your seats again.' : `Held for ${Math.floor((left ?? 0) / 60)}:${String((left ?? 0) % 60).padStart(2, '0')}`}
+            <p
+              className={`mt-2 text-sm ${left !== null && left < 60 ? 'font-bold text-velvet' : 'text-ink/70'}`}
+            >
+              {expired
+                ? 'Your hold expired. Pick your seats again.'
+                : `Held for ${Math.floor((left ?? 0) / 60)}:${String((left ?? 0) % 60).padStart(2, '0')}`}
             </p>
             <fieldset className="mt-4">
               <legend className="mb-2 text-sm font-bold">Pay with</legend>
               <div className="grid grid-cols-3 gap-2">
                 {METHODS.map(([v, label]) => (
-                  <label key={v} className={`cursor-pointer rounded-lg border-2 py-2 text-center text-sm font-bold ${method === v ? 'border-velvet bg-velvet/5' : 'border-mist'}`}>
-                    <input type="radio" name="method" value={v} checked={method === v} onChange={() => setMethod(v)} className="sr-only" />
+                  <label
+                    key={v}
+                    className={`cursor-pointer rounded-lg border-2 py-2 text-center text-sm font-bold ${method === v ? 'border-velvet bg-velvet/5' : 'border-mist'}`}
+                  >
+                    <input
+                      type="radio"
+                      name="method"
+                      value={v}
+                      checked={method === v}
+                      onChange={() => setMethod(v)}
+                      className="sr-only"
+                    />
                     {label}
                   </label>
                 ))}
               </div>
             </fieldset>
-            <button className="btn mt-4 w-full" disabled={pay.isPending || expired} onClick={() => pay.mutate()}>
+            <button
+              className="btn mt-4 w-full"
+              disabled={pay.isPending || expired}
+              onClick={() => pay.mutate()}
+            >
               {pay.isPending ? 'Processing payment…' : `Pay ${money(total)}`}
             </button>
             <p className="mt-2 text-xs text-ink/60">Test mode: no real money is charged.</p>

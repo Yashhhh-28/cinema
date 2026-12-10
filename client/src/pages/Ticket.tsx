@@ -21,11 +21,15 @@ export function TicketPage() {
 
   return (
     <div className="mx-auto max-w-md">
-      <Link to="/bookings" className="text-sm font-bold text-velvet underline">All my tickets</Link>
+      <Link to="/bookings" className="text-sm font-bold text-velvet underline">
+        All my tickets
+      </Link>
       <article className="mt-4 overflow-hidden rounded-2xl bg-white shadow-[0_1px_0_var(--color-mist)]">
         <div className="bg-velvet-deep p-6 text-white">
           <h1 className="text-3xl font-extrabold leading-tight">{s.movie.title}</h1>
-          <p className="mt-1 text-white/75">{s.movie.language}, {s.movie.durationMins} min</p>
+          <p className="mt-1 text-white/75">
+            {s.movie.language}, {s.movie.durationMins} min
+          </p>
         </div>
         <dl className="grid grid-cols-2 gap-4 p-6">
           <Item k="Date" v={dateLong(s.startTime)} />
@@ -57,7 +61,9 @@ export function TicketPage() {
           Cancel booking
         </button>
       )}
-      <div className="mt-3"><ErrorNote error={cancel.error} /></div>
+      <div className="mt-3">
+        <ErrorNote error={cancel.error} />
+      </div>
     </div>
   );
 }

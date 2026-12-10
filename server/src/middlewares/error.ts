@@ -4,7 +4,9 @@ import { ZodError } from 'zod';
 import { AppError } from '../lib/http';
 
 export const notFoundHandler: RequestHandler = (req, res) => {
-  res.status(404).json({ error: { code: 'NOT_FOUND', message: `Route ${req.method} ${req.path} not found` } });
+  res
+    .status(404)
+    .json({ error: { code: 'NOT_FOUND', message: `Route ${req.method} ${req.path} not found` } });
 };
 
 const prismaMap: Record<string, [number, string, string]> = {

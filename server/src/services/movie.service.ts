@@ -46,7 +46,11 @@ export async function list(q: z.infer<typeof movieQuery>) {
 export async function filters() {
   const [genres, languages, cities] = await Promise.all([
     prisma.movie.findMany({ distinct: ['genre'], select: { genre: true }, orderBy: { genre: 'asc' } }),
-    prisma.movie.findMany({ distinct: ['language'], select: { language: true }, orderBy: { language: 'asc' } }),
+    prisma.movie.findMany({
+      distinct: ['language'],
+      select: { language: true },
+      orderBy: { language: 'asc' },
+    }),
     prisma.theatre.findMany({ distinct: ['city'], select: { city: true }, orderBy: { city: 'asc' } }),
   ]);
   return {

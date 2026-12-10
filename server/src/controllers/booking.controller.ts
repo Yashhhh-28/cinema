@@ -17,7 +17,9 @@ export const releaseLocks = async (req: Request, res: Response) => {
   res.status(204).end();
 };
 export const checkout = async (req: Request, res: Response) => {
-  res.status(201).json({ data: await bookings.checkout(req.user!.id, bookings.checkoutSchema.parse(req.body)) });
+  res
+    .status(201)
+    .json({ data: await bookings.checkout(req.user!.id, bookings.checkoutSchema.parse(req.body)) });
 };
 export const mine = async (req: Request, res: Response) => {
   res.json(await bookings.myBookings(req.user!.id, pageSchema.parse(req.query)));

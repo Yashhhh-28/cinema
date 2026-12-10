@@ -16,10 +16,24 @@ export async function dashboard(q: z.infer<typeof dashboardQuery>) {
   const [bookings, shows, upcoming] = await Promise.all([
     prisma.booking.findMany({
       where: { status: 'CONFIRMED', createdAt: { gte: from, lt: to } },
-      select: { createdAt: true, totalAmount: true, show: { select: { movie: { select: { id: true, title: true } } } } },
+      select: {
+        createdAt: true,
+        totalAmount: true,
+        show: { select: { movie: { select: { id: true, title: true } } } },
+      },
     }),
-    prisma.show.findMany({ where: { startTime: { gte: from, lt: to } }, include: withCount, orderBy: { startTime: 'desc' }, take: 100 }),
-    prisma.show.findMany({ where: { startTime: { gt: new Date() } }, include: withCount, orderBy: { startTime: 'asc' }, take: 10 }),
+    prisma.show.findMany({
+      where: { startTime: { gte: from, lt: to } },
+      include: withCount,
+      orderBy: { startTime: 'desc' },
+      take: 100,
+    }),
+    prisma.show.findMany({
+      where: { startTime: { gt: new Date() } },
+      include: withCount,
+      orderBy: { startTime: 'asc' },
+      take: 10,
+    }),
   ]);
 
   // shortcut: aggregated in JS so day buckets follow the cinema TZ; move to SQL GROUP BY past ~100k bookings/range
@@ -42,8 +56,12 @@ export async function dashboard(q: z.infer<typeof dashboardQuery>) {
       revenue: round(bookings.reduce((s, b) => s + Number(b.totalAmount), 0)),
       bookings: bookings.length,
     },
-    revenueByDay: [...byDay].sort(([a], [b]) => a.localeCompare(b)).map(([date, v]) => ({ date, ...v, revenue: round(v.revenue) })),
-    revenueByMovie: [...byMovie.values()].sort((a, b) => b.revenue - a.revenue).map((m) => ({ ...m, revenue: round(m.revenue) })),
+    revenueByDay: [...byDay]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([date, v]) => ({ date, ...v, revenue: round(v.revenue) })),
+    revenueByMovie: [...byMovie.values()]
+      .sort((a, b) => b.revenue - a.revenue)
+      .map((m) => ({ ...m, revenue: round(m.revenue) })),
     occupancy: shows.map((s) => ({ ...s, bookedSeats: s._count.bookingSeats, occupancy: occupancyOf(s) })),
     upcoming: upcoming.map((s) => ({ ...s, bookedSeats: s._count.bookingSeats, occupancy: occupancyOf(s) })),
   };

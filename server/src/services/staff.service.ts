@@ -12,7 +12,10 @@ export const todaysShows = () =>
 
 /** Accepts a booking id or the raw QR payload (which is the booking id). */
 export async function verify(bookingId: string) {
-  const booking = await prisma.booking.findUnique({ where: { id: bookingId.trim() }, include: bookingInclude });
+  const booking = await prisma.booking.findUnique({
+    where: { id: bookingId.trim() },
+    include: bookingInclude,
+  });
   if (!booking) throw notFound('Ticket');
   const reason =
     booking.status !== 'CONFIRMED'

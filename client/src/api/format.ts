@@ -1,6 +1,9 @@
 export const money = (v: string | number) =>
-  new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(Number(v));
-export const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(
+    Number(v),
+  );
+export const time = (iso: string) =>
+  new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 export const dateLong = (iso: string) =>
   new Date(iso).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
 export const dateTime = (iso: string) => `${dateLong(iso)}, ${time(iso)}`;

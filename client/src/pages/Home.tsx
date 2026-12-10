@@ -21,7 +21,10 @@ export function HomePage() {
     setParams(next, { replace: true });
   };
 
-  const filters = useQuery({ queryKey: ['filters'], queryFn: () => api<{ data: Filters }>('/movies/filters') });
+  const filters = useQuery({
+    queryKey: ['filters'],
+    queryFn: () => api<{ data: Filters }>('/movies/filters'),
+  });
   const movies = useQuery({
     queryKey: ['movies', f],
     queryFn: () => api<Paged<Movie>>(`/movies${qs({ ...f, limit: 12 })}`),
@@ -33,7 +36,9 @@ export function HomePage() {
       <section className="mb-8">
         <h1 className="text-4xl font-extrabold leading-tight sm:text-5xl">
           Now showing in{' '}
-          <label className="sr-only" htmlFor="city">City</label>
+          <label className="sr-only" htmlFor="city">
+            City
+          </label>
           <select
             id="city"
             value={f.city ?? ''}
@@ -41,14 +46,21 @@ export function HomePage() {
             className="cursor-pointer rounded-lg border-b-4 border-brass bg-transparent pr-1 text-velvet focus:outline-none"
           >
             <option value="">every city</option>
-            {filters.data?.data.cities.map((c) => <option key={c}>{c}</option>)}
+            {filters.data?.data.cities.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
           </select>
         </h1>
 
         <div className="mt-6 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Show date">
           <DateChip label="Any day" active={!f.date} onClick={() => set('date', '')} />
           {nextDays(7).map((d, i) => (
-            <DateChip key={ymd(d)} label={i === 0 ? 'Today' : dateLong(d.toISOString())} active={f.date === ymd(d)} onClick={() => set('date', ymd(d))} />
+            <DateChip
+              key={ymd(d)}
+              label={i === 0 ? 'Today' : dateLong(d.toISOString())}
+              active={f.date === ymd(d)}
+              onClick={() => set('date', ymd(d))}
+            />
           ))}
         </div>
 
@@ -59,14 +71,35 @@ export function HomePage() {
             set('search', search.trim());
           }}
         >
-          <input className="input" type="search" placeholder="Search by title" aria-label="Search by title" value={search} onChange={(e) => setSearch(e.target.value)} />
-          <select className="input" aria-label="Genre" value={f.genre ?? ''} onChange={(e) => set('genre', e.target.value)}>
+          <input
+            className="input"
+            type="search"
+            placeholder="Search by title"
+            aria-label="Search by title"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          <select
+            className="input"
+            aria-label="Genre"
+            value={f.genre ?? ''}
+            onChange={(e) => set('genre', e.target.value)}
+          >
             <option value="">All genres</option>
-            {filters.data?.data.genres.map((g) => <option key={g}>{g}</option>)}
+            {filters.data?.data.genres.map((g) => (
+              <option key={g}>{g}</option>
+            ))}
           </select>
-          <select className="input" aria-label="Language" value={f.language ?? ''} onChange={(e) => set('language', e.target.value)}>
+          <select
+            className="input"
+            aria-label="Language"
+            value={f.language ?? ''}
+            onChange={(e) => set('language', e.target.value)}
+          >
             <option value="">All languages</option>
-            {filters.data?.data.languages.map((l) => <option key={l}>{l}</option>)}
+            {filters.data?.data.languages.map((l) => (
+              <option key={l}>{l}</option>
+            ))}
           </select>
         </form>
       </section>
@@ -82,7 +115,14 @@ export function HomePage() {
             <li key={m.id}>
               <Link to={`/movies/${m.id}${qs({ city: f.city, date: f.date })}`} className="group block">
                 <div className="aspect-[2/3] overflow-hidden rounded-lg bg-mist">
-                  {m.posterUrl && <img src={m.posterUrl} alt="" loading="lazy" className="h-full w-full object-cover transition-transform group-hover:scale-[1.03]" />}
+                  {m.posterUrl && (
+                    <img
+                      src={m.posterUrl}
+                      alt=""
+                      loading="lazy"
+                      className="h-full w-full object-cover transition-transform group-hover:scale-[1.03]"
+                    />
+                  )}
                 </div>
                 <h2 className="mt-2 text-lg font-bold leading-snug group-hover:text-velvet">{m.title}</h2>
                 <p className="text-sm text-ink/70">
@@ -94,7 +134,13 @@ export function HomePage() {
           ))}
         </ul>
       )}
-      {movies.data && <Pager page={movies.data.meta.page} totalPages={movies.data.meta.totalPages} onPage={(p) => set('page', String(p))} />}
+      {movies.data && (
+        <Pager
+          page={movies.data.meta.page}
+          totalPages={movies.data.meta.totalPages}
+          onPage={(p) => set('page', String(p))}
+        />
+      )}
     </>
   );
 }

@@ -6,7 +6,10 @@ import { useZodForm } from '../hooks/useZodForm';
 import { Field } from '../components/Field';
 import type { User } from '../api/types';
 
-const loginSchema = z.object({ email: z.string().email('Enter a valid email'), password: z.string().min(1, 'Enter your password') });
+const loginSchema = z.object({
+  email: z.string().email('Enter a valid email'),
+  password: z.string().min(1, 'Enter your password'),
+});
 const registerSchema = z.object({
   name: z.string().trim().min(2, 'At least 2 characters'),
   email: z.string().email('Enter a valid email'),
@@ -22,7 +25,17 @@ export function LoginPage() {
   const { errors, parse, fail } = useZodForm(loginSchema);
   const [busy, setBusy] = useState(false);
   return (
-    <AuthCard title="Sign in" foot={<>New here? <Link className="font-bold text-velvet underline" to="/register">Create an account</Link></>}>
+    <AuthCard
+      title="Sign in"
+      foot={
+        <>
+          New here?{' '}
+          <Link className="font-bold text-velvet underline" to="/register">
+            Create an account
+          </Link>
+        </>
+      }
+    >
       <form
         noValidate
         className="space-y-4"
@@ -42,9 +55,21 @@ export function LoginPage() {
         }}
       >
         <Field label="Email" name="email" type="email" autoComplete="email" error={errors.email} />
-        <Field label="Password" name="password" type="password" autoComplete="current-password" error={errors.password} />
-        {errors.form && <p role="alert" className="text-velvet">{errors.form}</p>}
-        <button className="btn w-full" disabled={busy}>Sign in</button>
+        <Field
+          label="Password"
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          error={errors.password}
+        />
+        {errors.form && (
+          <p role="alert" className="text-velvet">
+            {errors.form}
+          </p>
+        )}
+        <button className="btn w-full" disabled={busy}>
+          Sign in
+        </button>
       </form>
     </AuthCard>
   );
@@ -56,7 +81,17 @@ export function RegisterPage() {
   const { errors, parse, fail } = useZodForm(registerSchema);
   const [busy, setBusy] = useState(false);
   return (
-    <AuthCard title="Create an account" foot={<>Already have one? <Link className="font-bold text-velvet underline" to="/login">Sign in</Link></>}>
+    <AuthCard
+      title="Create an account"
+      foot={
+        <>
+          Already have one?{' '}
+          <Link className="font-bold text-velvet underline" to="/login">
+            Sign in
+          </Link>
+        </>
+      }
+    >
       <form
         noValidate
         className="space-y-4"
@@ -77,15 +112,35 @@ export function RegisterPage() {
       >
         <Field label="Name" name="name" autoComplete="name" error={errors.name} />
         <Field label="Email" name="email" type="email" autoComplete="email" error={errors.email} />
-        <Field label="Password" name="password" type="password" autoComplete="new-password" error={errors.password} />
-        {errors.form && <p role="alert" className="text-velvet">{errors.form}</p>}
-        <button className="btn w-full" disabled={busy}>Create account</button>
+        <Field
+          label="Password"
+          name="password"
+          type="password"
+          autoComplete="new-password"
+          error={errors.password}
+        />
+        {errors.form && (
+          <p role="alert" className="text-velvet">
+            {errors.form}
+          </p>
+        )}
+        <button className="btn w-full" disabled={busy}>
+          Create account
+        </button>
       </form>
     </AuthCard>
   );
 }
 
-function AuthCard({ title, foot, children }: { title: string; foot: React.ReactNode; children: React.ReactNode }) {
+function AuthCard({
+  title,
+  foot,
+  children,
+}: {
+  title: string;
+  foot: React.ReactNode;
+  children: React.ReactNode;
+}) {
   return (
     <div className="mx-auto max-w-sm">
       <h1 className="mb-6 text-3xl font-extrabold">{title}</h1>

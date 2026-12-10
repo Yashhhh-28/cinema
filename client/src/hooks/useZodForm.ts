@@ -13,7 +13,9 @@ export function useZodForm<S extends z.ZodType>(schema: S) {
       setErrors({});
       return r.data;
     }
-    setErrors(Object.fromEntries(r.error.issues.reverse().map((i) => [String(i.path[0] ?? 'form'), i.message])));
+    setErrors(
+      Object.fromEntries(r.error.issues.reverse().map((i) => [String(i.path[0] ?? 'form'), i.message])),
+    );
     return null;
   };
 

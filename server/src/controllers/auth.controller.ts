@@ -21,7 +21,8 @@ export const register = async (req: Request, res: Response) =>
 export const login = async (req: Request, res: Response) =>
   send(res, 200, await auth.login(auth.loginSchema.parse(req.body)));
 
-export const refresh = async (req: Request, res: Response) => send(res, 200, await auth.refresh(req.cookies?.[COOKIE]));
+export const refresh = async (req: Request, res: Response) =>
+  send(res, 200, await auth.refresh(req.cookies?.[COOKIE]));
 
 export const logout = async (req: Request, res: Response) => {
   await auth.logout(req.cookies?.[COOKIE]);

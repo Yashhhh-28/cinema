@@ -23,10 +23,38 @@ const router = createBrowserRouter([
       { path: '/login', element: <LoginPage /> },
       { path: '/register', element: <RegisterPage /> },
       { path: '/movies/:id', element: <MovieDetailPage /> },
-      { path: '/shows/:id', element: <RequireRole><SeatSelectPage /></RequireRole> },
-      { path: '/tickets/:id', element: <RequireRole><TicketPage /></RequireRole> },
-      { path: '/bookings', element: <RequireRole><MyBookingsPage /></RequireRole> },
-      { path: '/staff', element: <RequireRole roles={['STAFF', 'ADMIN']}><StaffPage /></RequireRole> },
+      {
+        path: '/shows/:id',
+        element: (
+          <RequireRole>
+            <SeatSelectPage />
+          </RequireRole>
+        ),
+      },
+      {
+        path: '/tickets/:id',
+        element: (
+          <RequireRole>
+            <TicketPage />
+          </RequireRole>
+        ),
+      },
+      {
+        path: '/bookings',
+        element: (
+          <RequireRole>
+            <MyBookingsPage />
+          </RequireRole>
+        ),
+      },
+      {
+        path: '/staff',
+        element: (
+          <RequireRole roles={['STAFF', 'ADMIN']}>
+            <StaffPage />
+          </RequireRole>
+        ),
+      },
       { path: '/admin', element: admin(<DashboardPage />) },
       { path: '/admin/movies', element: admin(<AdminMoviesPage />) },
       { path: '/admin/theatres', element: admin(<AdminTheatresPage />) },

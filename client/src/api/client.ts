@@ -26,7 +26,10 @@ async function request<T>(path: string, method: string, body: unknown): Promise<
   const res = await fetch(`/api/v1${path}`, {
     method,
     credentials: 'include',
-    headers: { 'content-type': 'application/json', ...(accessToken && { authorization: `Bearer ${accessToken}` }) },
+    headers: {
+      'content-type': 'application/json',
+      ...(accessToken && { authorization: `Bearer ${accessToken}` }),
+    },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const json = res.status === 204 ? null : await res.json().catch(() => null);
@@ -46,7 +49,10 @@ export function refreshSession() {
   return refreshing;
 }
 
-export async function api<T>(path: string, { method = 'GET', body }: { method?: string; body?: unknown } = {}): Promise<T> {
+export async function api<T>(
+  path: string,
+  { method = 'GET', body }: { method?: string; body?: unknown } = {},
+): Promise<T> {
   let [res, json] = await request<T>(path, method, body);
   if (res.status === 401 && accessToken && !path.startsWith('/auth/') && (await refreshSession()))
     [res, json] = await request<T>(path, method, body);
@@ -59,7 +65,8 @@ export async function api<T>(path: string, { method = 'GET', body }: { method?: 
 
 export const qs = (params: Record<string, string | number | undefined | null>) => {
   const p = new URLSearchParams();
-  for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null && v !== '') p.set(k, String(v));
+  for (const [k, v] of Object.entries(params))
+    if (v !== undefined && v !== null && v !== '') p.set(k, String(v));
   const s = p.toString();
   return s ? `?${s}` : '';
 };

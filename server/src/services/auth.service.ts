@@ -31,9 +31,12 @@ const session = (u: User) => ({
 export async function register(input: z.infer<typeof registerSchema>) {
   const passwordHash = await bcrypt.hash(input.password, 12);
   try {
-    return session(await prisma.user.create({ data: { name: input.name, email: input.email, passwordHash } }));
+    return session(
+      await prisma.user.create({ data: { name: input.name, email: input.email, passwordHash } }),
+    );
   } catch (e) {
-    if ((e as { code?: string }).code === 'P2002') throw new AppError(409, 'Email already registered', 'EMAIL_TAKEN');
+    if ((e as { code?: string }).code === 'P2002')
+      throw new AppError(409, 'Email already registered', 'EMAIL_TAKEN');
     throw e;
   }
 }
