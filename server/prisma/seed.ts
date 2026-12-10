@@ -95,6 +95,24 @@ async function main() {
       }
     }
   }
+  // a few paid bookings so the dashboard has data
+  const customer = await prisma.user.findUniqueOrThrow({ where: { email: 'customer@cinema.local' } });
+  const firstShows = await prisma.show.findMany({ orderBy: { startTime: 'asc' }, take: 4, include: { screen: { include: { seats: { take: 3 } } } } });
+  for (const [i, show] of firstShows.entries()) {
+    const seats = show.screen.seats.slice(0, i + 1);
+    const total = show.basePrice.mul(seats.length);
+    await prisma.booking.create({
+      data: {
+        userId: customer.id,
+        showId: show.id,
+        status: 'CONFIRMED',
+        totalAmount: total,
+        seats: { create: seats.map((s) => ({ showId: show.id, seatId: s.id, price: show.basePrice })) },
+        payment: { create: { amount: total, method: 'CARD', status: 'SUCCESS', transactionRef: `SEED-${show.id}` } },
+      },
+    });
+  }
+
   console.log('Seeded: admin@cinema.local / Admin@123, staff@cinema.local / Staff@123, customer@cinema.local / Customer@123');
 }
 
