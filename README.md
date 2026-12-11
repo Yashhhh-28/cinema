@@ -72,7 +72,7 @@ Tests use `TEST_DATABASE_URL` (default `mysql://root:root@localhost:3307/cinema_
 The suite covers auth (refresh rotation, logout revocation), role checks, seat-layout generation, show-overlap rejection, the full lock → pay → ticket → cancel flow, declined payments, staff verification, and two double-booking race tests:
 
 1. Eight users lock and check out the same seat at once. Exactly one booking succeeds.
-2. Two raw inserts bypass the lock check entirely. The `UNIQUE(showId, seatId)` index still lets only one through.
+2. Two raw inserts bypass the lock check entirely. The `UNIQUE(show_id, seat_id)` index on `booking_seat` still lets only one through.
 
 ### Lint and format
 
@@ -84,10 +84,10 @@ npx prettier --check .            # from the repo root
 
 ## How booking concurrency works
 
-1. **Seat hold.** `POST /shows/:id/locks` replaces the user's hold with the chosen seats, in a transaction. `SeatLock` has primary key `(showId, seatId)`, so the database lets only one user hold a seat. Expired holds are deleted first so they can be taken over. A hold lasts 10 minutes from the first seat picked, and changing the selection doesn't reset the timer.
-2. **Checkout.** `POST /bookings` runs one transaction that checks the caller still holds live locks on every seat, then creates a `PENDING` booking with its `BookingSeat` rows and drops the locks. `BookingSeat` has `UNIQUE(showId, seatId)`, the final guard: even if two checkouts somehow get past the lock check, MySQL rejects the second insert and the API returns 409.
+1. **Seat hold.** `POST /shows/:id/locks` replaces the user's hold with the chosen seats, in a transaction. `seat_lock` has `UNIQUE(show_id, seat_id)`, so the database lets only one user hold a seat. Expired holds are deleted first so they can be taken over. A hold lasts 10 minutes from the first seat picked, and changing the selection doesn't reset the timer.
+2. **Checkout.** `POST /bookings` runs one transaction that checks the caller still holds live locks on every seat, then creates a `PENDING` booking with its `booking_seat` rows and drops the locks. `booking_seat` has `UNIQUE(show_id, seat_id)`, the final guard: even if two checkouts somehow get past the lock check, MySQL rejects the second insert and the API returns 409.
 3. **Payment.** The mock gateway is called outside the transaction. On success the booking becomes `CONFIRMED` with a `Payment` row. On a decline the booking is cancelled and the seats are freed.
-4. **Cancellation.** This is allowed until the show starts. The booking becomes `CANCELLED`, the payment `REFUNDED`, and each `BookingSeat.showId` is set to `NULL`. MySQL allows many NULLs in a unique index, so the seat is free again while the history keeps the seat numbers.
+4. **Cancellation.** This is allowed until the show starts. The booking becomes `CANCELLED`, the payment `REFUNDED`, and each `booking_seat.show_id` is set to `NULL`. MySQL allows many NULLs in a unique index, so the seat is free again while the history keeps the seat numbers.
 5. **Cleanup.** Every minute the API deletes expired locks and cancels bookings stuck in `PENDING` for more than 15 minutes.
 
 Show scheduling locks the screen row (`SELECT … FOR UPDATE`) before checking for overlaps, so two admins can't create clashing shows at the same time.
@@ -124,3 +124,19 @@ Pricing: regular seats cost the show's base price, Gold seats 1.5×, Premium sea
 - `TZ` sets the cinema's timezone. It defines "today" and the date filters (default `Asia/Kolkata`).
 - Set `COOKIE_SECURE=true` when you serve the app over HTTPS.
 - The QR code holds the booking ID, which is a non-sequential cuid. A phone or USB scanner can type it straight into the staff Door check field.
+
+## Database (ER diagram)
+
+Tables and columns follow the project ER diagram: `user`, `movie`, `theatre`, `screen`, `seat`, `show`, `booking`, `booking_seat`, `seat_lock` and `payment`, with snake_case columns such as `user_id`, `password_hash` and `start_time`. Prisma maps them with `@map`, so the code keeps camelCase field names (`user.passwordHash`).
+
+Columns added beyond the diagram, and why:
+
+- `user.token_version` revokes refresh tokens on logout.
+- `movie.poster_url` holds the poster image the spec asks for.
+- `seat.col` is the seat-map grid column, which makes aisles possible.
+- `payment.created_at` is an audit timestamp.
+
+The diagram also draws links between booking and seat_lock, seat_lock and booking_seat, and booking_seat and payment. Its attribute lists give those tables no column for them, so the app handles them in its logic instead:
+
+- At checkout a lock becomes a `booking_seat`.
+- A payment belongs to a booking through `payment.booking_id`.

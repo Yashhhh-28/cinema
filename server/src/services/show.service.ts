@@ -51,7 +51,7 @@ async function save(data: z.infer<typeof showSchema>, id?: number) {
   return prisma.$transaction(async (tx) => {
     const locked = await tx.$queryRaw<
       unknown[]
-    >`SELECT id FROM \`Screen\` WHERE id = ${data.screenId} FOR UPDATE`;
+    >`SELECT screen_id FROM screen WHERE screen_id = ${data.screenId} FOR UPDATE`;
     if (!locked.length) throw notFound('Screen');
     const movie = await tx.movie.findUnique({ where: { id: data.movieId } });
     if (!movie) throw notFound('Movie');

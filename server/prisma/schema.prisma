@@ -32,142 +32,161 @@ enum PaymentStatus {
   REFUNDED
 }
 
+// Table and column names follow the ER diagram (snake_case); Prisma fields stay camelCase in code.
+
 model User {
-  id           Int        @id @default(autoincrement())
+  id           Int        @id @default(autoincrement()) @map("user_id")
   name         String
   email        String     @unique
-  passwordHash String
+  passwordHash String     @map("password_hash")
   role         Role       @default(CUSTOMER)
-  // bumped on logout to revoke every refresh token issued before
-  tokenVersion Int        @default(0)
-  createdAt    DateTime   @default(now())
+  // bumped on logout to revoke every refresh token issued before (not in the ER diagram: auth bookkeeping)
+  tokenVersion Int        @default(0) @map("token_version")
+  createdAt    DateTime   @default(now()) @map("created_at")
   bookings     Booking[]
   seatLocks    SeatLock[]
+
+  @@map("user")
 }
 
 model Movie {
-  id           Int      @id @default(autoincrement())
+  id           Int      @id @default(autoincrement()) @map("movie_id")
   title        String
   description  String   @db.Text
   genre        String
   language     String
-  durationMins Int
+  durationMins Int      @map("duration_mins")
   rating       Float
-  posterUrl    String?  @db.VarChar(1000)
-  releaseDate  DateTime
+  // not in the ER diagram: the spec asks for a poster image
+  posterUrl    String?  @map("poster_url") @db.VarChar(1000)
+  releaseDate  DateTime @map("release_date")
   shows        Show[]
 
   @@index([genre])
   @@index([language])
+  @@map("movie")
 }
 
 model Theatre {
-  id      Int      @id @default(autoincrement())
+  id      Int      @id @default(autoincrement()) @map("theatre_id")
   name    String
   city    String
   address String
   screens Screen[]
 
   @@index([city])
+  @@map("theatre")
 }
 
 model Screen {
-  id         Int     @id @default(autoincrement())
-  theatreId  Int
+  id         Int     @id @default(autoincrement()) @map("screen_id")
+  theatreId  Int     @map("theatre_id")
   theatre    Theatre @relation(fields: [theatreId], references: [id], onDelete: Cascade)
   name       String
-  totalSeats Int
+  totalSeats Int     @map("total_seats")
   seats      Seat[]
   shows      Show[]
+
+  @@map("screen")
 }
 
 model Seat {
-  id           Int           @id @default(autoincrement())
-  screenId     Int
+  id           Int           @id @default(autoincrement()) @map("seat_id")
+  screenId     Int           @map("screen_id")
   screen       Screen        @relation(fields: [screenId], references: [id], onDelete: Cascade)
   row          String        @db.VarChar(2)
   number       Int
-  // grid column in the seat map; gaps between columns are aisles (0 = legacy seat, use number)
+  // not in the ER diagram: grid column in the seat map; gaps between columns are aisles (0 = legacy, use number)
   col          Int           @default(0)
   type         SeatType      @default(REGULAR)
   bookingSeats BookingSeat[]
   seatLocks    SeatLock[]
 
   @@unique([screenId, row, number])
+  @@map("seat")
 }
 
 model Show {
-  id           Int           @id @default(autoincrement())
-  movieId      Int
+  id           Int           @id @default(autoincrement()) @map("show_id")
+  movieId      Int           @map("movie_id")
   movie        Movie         @relation(fields: [movieId], references: [id], onDelete: Restrict)
-  screenId     Int
+  screenId     Int           @map("screen_id")
   screen       Screen        @relation(fields: [screenId], references: [id], onDelete: Restrict)
-  startTime    DateTime
-  endTime      DateTime
-  basePrice    Decimal       @db.Decimal(10, 2)
+  startTime    DateTime      @map("start_time")
+  endTime      DateTime      @map("end_time")
+  basePrice    Decimal       @map("base_price") @db.Decimal(10, 2)
   bookings     Booking[]
-  // only active (non-cancelled) seats: cancelled rows have showId = null
+  // only active (non-cancelled) seats: cancelled rows have show_id = NULL
   bookingSeats BookingSeat[]
   seatLocks    SeatLock[]
 
   @@index([screenId, startTime])
   @@index([startTime])
+  @@map("show")
 }
 
 model Booking {
   // cuid, not autoincrement: the id is printed in the ticket QR, so it must not be guessable
-  id          String        @id @default(cuid())
-  userId      Int
+  id          String        @id @default(cuid()) @map("booking_id")
+  userId      Int           @map("user_id")
   user        User          @relation(fields: [userId], references: [id])
-  showId      Int
+  showId      Int           @map("show_id")
   show        Show          @relation(fields: [showId], references: [id], onDelete: Restrict)
   status      BookingStatus @default(PENDING)
-  totalAmount Decimal       @db.Decimal(10, 2)
-  createdAt   DateTime      @default(now())
+  totalAmount Decimal       @map("total_amount") @db.Decimal(10, 2)
+  createdAt   DateTime      @default(now()) @map("created_at")
   seats       BookingSeat[]
   payment     Payment?
 
   @@index([userId, createdAt])
   @@index([status, createdAt])
+  @@map("booking")
 }
 
 model BookingSeat {
-  id        Int     @id @default(autoincrement())
-  bookingId String
+  id        Int     @id @default(autoincrement()) @map("booking_seat_id")
+  bookingId String  @map("booking_id")
   booking   Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   // set to NULL on cancellation: MySQL allows many NULLs in a unique index, so the seat is freed
   // while the row stays for booking history
-  showId    Int?
+  showId    Int?    @map("show_id")
   show      Show?   @relation(fields: [showId], references: [id])
-  seatId    Int
+  seatId    Int     @map("seat_id")
   seat      Seat    @relation(fields: [seatId], references: [id])
   price     Decimal @db.Decimal(10, 2)
 
+  // prevents double booking
   @@unique([showId, seatId])
+  @@map("booking_seat")
 }
 
 model SeatLock {
-  showId    Int
+  id        Int      @id @default(autoincrement()) @map("lock_id")
+  showId    Int      @map("show_id")
   show      Show     @relation(fields: [showId], references: [id], onDelete: Cascade)
-  seatId    Int
+  seatId    Int      @map("seat_id")
   seat      Seat     @relation(fields: [seatId], references: [id], onDelete: Cascade)
-  userId    Int
+  userId    Int      @map("user_id")
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  expiresAt DateTime
+  expiresAt DateTime @map("expires_at")
 
-  // composite PK: at most one holder per seat per show
-  @@id([showId, seatId])
+  // at most one holder per seat per show
+  @@unique([showId, seatId])
   @@index([userId])
   @@index([expiresAt])
+  @@map("seat_lock")
 }
 
 model Payment {
-  id             Int           @id @default(autoincrement())
-  bookingId      String        @unique
+  id             Int           @id @default(autoincrement()) @map("payment_id")
+  bookingId      String        @unique @map("booking_id")
   booking        Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   amount         Decimal       @db.Decimal(10, 2)
   method         String
   status         PaymentStatus
-  transactionRef String        @unique
-  createdAt      DateTime      @default(now())
+  transactionRef String        @unique @map("transaction_ref")
+  // not in the ER diagram: audit timestamp
+  createdAt      DateTime      @default(now()) @map("created_at")
+
+  @@map("payment")
 }
