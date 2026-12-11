@@ -16,7 +16,9 @@ const schema = z.object({
   language: z.string().trim().min(1, 'Required'),
   durationMins: z.coerce.number().int().min(1, 'At least 1 minute').max(600),
   rating: z.coerce.number().min(0).max(10, '0 to 10'),
-  posterUrl: z.string().url('Must be a URL').optional(),
+  posterUrl: z
+    .union([z.string().url(), z.string().regex(/^\/[\w\-./]+$/)], 'Must be a URL or /path')
+    .optional(),
   releaseDate: z.string().min(1, 'Required'),
 });
 
@@ -131,7 +133,7 @@ function MovieForm({ movie, onDone }: { movie: Movie | null; onDone: () => void 
       <Field
         label="Poster URL"
         name="posterUrl"
-        type="url"
+
         defaultValue={movie?.posterUrl ?? ''}
         error={errors.posterUrl}
         className="sm:col-span-2"

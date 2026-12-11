@@ -33,7 +33,15 @@ describe('admin catalog', () => {
     expect(row('E')).toHaveLength(16); // front gold row: centre block only
     for (const r of ['D', 'C', 'B']) {
       expect(row(r).every((s) => s.type === 'PREMIUM')).toBe(true);
-      expect(row(r).map((s) => s.col)).toEqual([1, 2, 3, ...Array.from({ length: 16 }, (_, i) => 5 + i), 22, 23, 24]);
+      expect(row(r).map((s) => s.col)).toEqual([
+        1,
+        2,
+        3,
+        ...Array.from({ length: 16 }, (_, i) => 5 + i),
+        22,
+        23,
+        24,
+      ]);
       expect(row(r).map((s) => s.number)).toEqual(Array.from({ length: 22 }, (_, i) => i + 1));
     }
     expect(row('A')).toHaveLength(20);
@@ -56,6 +64,25 @@ describe('admin catalog', () => {
       .set('Authorization', admin)
       .send({ movieId: movie.id, screenId: screen.id, startTime: after, basePrice: 100 });
     expect(ok.status).toBe(201);
+  });
+
+  it('accepts bundled poster paths and full URLs, rejects other poster values', async () => {
+    const movie = {
+      title: 'P',
+      genre: 'Drama',
+      language: 'English',
+      durationMins: 90,
+      rating: 7,
+      releaseDate: '2026-01-01',
+    };
+    const post = (posterUrl: string) =>
+      http()
+        .post('/api/v1/movies')
+        .set('Authorization', admin)
+        .send({ ...movie, posterUrl });
+    expect((await post('/posters/m1.jpg')).status).toBe(201);
+    expect((await post('https://example.com/p.jpg')).status).toBe(201);
+    expect((await post('not a poster')).status).toBe(400);
   });
 
   it('paginates and filters movies', async () => {

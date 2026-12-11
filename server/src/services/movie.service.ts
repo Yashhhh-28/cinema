@@ -10,7 +10,16 @@ export const movieSchema = z.object({
   language: z.string().trim().min(1).max(50),
   durationMins: z.coerce.number().int().min(1).max(600),
   rating: z.coerce.number().min(0).max(10),
-  posterUrl: z.string().trim().url().max(1000).nullish(),
+  posterUrl: z
+    .union([
+      z.string().trim().url(),
+      z
+        .string()
+        .trim()
+        .regex(/^\/[\w\-./]+$/, 'Must be a URL or /path'),
+    ])
+    .pipe(z.string().max(1000))
+    .nullish(),
   releaseDate: z.coerce.date(),
 });
 

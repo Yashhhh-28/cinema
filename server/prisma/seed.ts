@@ -4,35 +4,90 @@ import { seatLayout } from '../src/lib/seats';
 
 const prisma = new PrismaClient();
 
+// Real films; posters live in client/public/posters (served by the web app). Ratings are IMDb user scores
+// as reported in late 2026, runtimes the theatrical length, both rounded where sources disagree.
 const movies = [
-  [
-    'The Last Lighthouse',
-    'A keeper on a remote island uncovers a signal from the deep.',
-    'Thriller',
-    'English',
-    128,
-    8.1,
-  ],
-  ['Monsoon Letters', 'Two strangers fall in love through misdelivered mail.', 'Romance', 'Hindi', 142, 7.6],
-  [
-    'Circuit Breakers',
-    'A ragtag team of engineers races to stop a rogue grid AI.',
-    'Sci-Fi',
-    'English',
-    117,
-    7.9,
-  ],
-  ['Kaadu', 'A forest ranger confronts poachers in the Western Ghats.', 'Action', 'Tamil', 151, 8.4],
-  [
-    'Paper Kites',
-    'A grandfather and granddaughter build kites for a city festival.',
-    'Drama',
-    'Hindi',
-    109,
-    7.2,
-  ],
-  ['Laugh Track', 'A failing sitcom writer accidentally becomes a viral star.', 'Comedy', 'English', 98, 6.9],
-] as const;
+  {
+    title: 'Coyote vs. Acme',
+    description:
+      "Wile E. Coyote hires a down-on-his-luck lawyer to sue the Acme Corporation over the faulty products that keep failing him in his hunt for the Road Runner, setting up a courtroom showdown with Acme's ruthless boss.",
+    genre: 'Comedy',
+    language: 'English',
+    durationMins: 103,
+    rating: 7.7,
+    releaseDate: '2026-08-28',
+  },
+  {
+    title: 'War',
+    description:
+      'An Indian intelligence agent is assigned to hunt down his former mentor, a decorated soldier who appears to have gone rogue, leading to a globe-spanning chase.',
+    genre: 'Action',
+    language: 'Hindi',
+    durationMins: 156,
+    rating: 6.6,
+    releaseDate: '2019-10-02',
+  },
+  {
+    title: 'Hanuman Ansh',
+    description:
+      'A biographical drama about the life of the saint Neem Karoli Baba, revered by his devotees as an incarnation of Lord Hanuman, and the faith he inspired.',
+    genre: 'Drama',
+    language: 'Hindi',
+    durationMins: 150,
+    rating: 8.7,
+    releaseDate: '2026-08-07',
+  },
+  {
+    title: 'Avatar: Fire and Ash',
+    description:
+      "Jake Sully and Neytiri's family face a new threat on Pandora: the Ash People, an aggressive Na'vi clan led by the fierce Varang, as the conflict with humans escalates.",
+    genre: 'Sci-Fi',
+    language: 'English',
+    durationMins: 195,
+    rating: 7.5,
+    releaseDate: '2025-12-19',
+  },
+  {
+    title: 'Joker',
+    description:
+      'In Gotham City, failed comedian Arthur Fleck is ignored and mistreated by society, and his slide into madness transforms him into the criminal known as the Joker.',
+    genre: 'Thriller',
+    language: 'English',
+    durationMins: 122,
+    rating: 8.4,
+    releaseDate: '2019-10-04',
+  },
+  {
+    title: 'The Odyssey',
+    description:
+      "Christopher Nolan's epic of Homer's poem: after the Trojan War, the Greek king Odysseus fights monsters, gods and the sea on his long voyage home to Ithaca.",
+    genre: 'Adventure',
+    language: 'English',
+    durationMins: 173,
+    rating: 8.5,
+    releaseDate: '2026-07-17',
+  },
+  {
+    title: 'The Lord of the Rings: The Fellowship of the Ring',
+    description:
+      'A meek hobbit, Frodo Baggins, and eight companions set out on a journey to destroy the One Ring before the Dark Lord Sauron can reclaim it.',
+    genre: 'Fantasy',
+    language: 'English',
+    durationMins: 178,
+    rating: 8.9,
+    releaseDate: '2001-12-19',
+  },
+  {
+    title: 'Doctor Strange in the Multiverse of Madness',
+    description:
+      'Doctor Strange teams up with a mysterious teenager who can travel between universes and faces a powerful new threat as the multiverse breaks open.',
+    genre: 'Sci-Fi',
+    language: 'English',
+    durationMins: 126,
+    rating: 6.9,
+    releaseDate: '2022-05-06',
+  },
+];
 
 async function main() {
   // wipe in FK order
@@ -57,18 +112,9 @@ async function main() {
   });
 
   const createdMovies = await Promise.all(
-    movies.map(([title, description, genre, language, durationMins, rating], i) =>
+    movies.map((m, i) =>
       prisma.movie.create({
-        data: {
-          title,
-          description,
-          genre,
-          language,
-          durationMins,
-          rating,
-          posterUrl: `https://picsum.photos/seed/movie${i + 1}/400/600`,
-          releaseDate: new Date(Date.now() - i * 7 * 864e5),
-        },
+        data: { ...m, releaseDate: new Date(m.releaseDate), posterUrl: `/posters/m${i + 1}.jpg` },
       }),
     ),
   );
