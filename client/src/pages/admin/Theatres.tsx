@@ -22,7 +22,7 @@ const screenSchema = z
     reclinerRows: z.coerce.number().int().min(0).default(0),
   })
   .refine((s) => s.premiumRows + s.reclinerRows <= s.rows, {
-    message: 'More special rows than total rows',
+    message: 'Gold + Premium rows exceed total rows',
     path: ['premiumRows'],
   });
 
@@ -145,17 +145,11 @@ function ScreenForm({ theatreId }: { theatreId: number }) {
       }}
     >
       <Field label="Screen name" name="name" error={errors.name} />
-      <Field label="Rows" name="rows" type="number" defaultValue={8} error={errors.rows} />
-      <Field label="Seats per row" name="cols" type="number" defaultValue={12} error={errors.cols} />
+      <Field label="Rows" name="rows" type="number" defaultValue={7} error={errors.rows} />
+      <Field label="Seats per row" name="cols" type="number" defaultValue={16} error={errors.cols} />
+      <Field label="Gold rows" name="premiumRows" type="number" defaultValue={4} error={errors.premiumRows} />
       <Field
-        label="Premium rows"
-        name="premiumRows"
-        type="number"
-        defaultValue={2}
-        error={errors.premiumRows}
-      />
-      <Field
-        label="Recliner rows (back)"
+        label="Premium rows (back)"
         name="reclinerRows"
         type="number"
         defaultValue={1}

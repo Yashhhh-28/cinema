@@ -117,7 +117,7 @@ All routes are under `/api/v1`. Errors always look like `{ "error": { "code", "m
 | `GET /staff/shows/today`, `POST /staff/verify`                       | staff, admin                 | `{ bookingId }`: the QR code encodes the booking ID               |
 | `GET /admin/dashboard?from&to`                                       | admin                        | revenue by day and movie, occupancy, upcoming shows               |
 
-Pricing: regular seats cost the show's base price, premium seats 1.5×, recliners 2×.
+Pricing: regular seats cost the show's base price, Gold seats 1.5×, Premium seats 2×. (In the database and API, Gold is `PREMIUM` and Premium is `RECLINER`; `premiumRows` sets the Gold rows and `reclinerRows` the Premium back rows.)
 
 ## Configuration notes
 

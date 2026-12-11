@@ -81,8 +81,8 @@ async function main() {
   for (const t of theatres) {
     const theatre = await prisma.theatre.create({ data: t });
     for (const [name, rows, cols, prem, rec] of [
-      ['Screen 1', 8, 12, 2, 1],
-      ['Screen 2', 6, 10, 1, 1],
+      ['Screen 1', 7, 16, 4, 1],
+      ['Screen 2', 6, 12, 3, 1],
     ] as const) {
       const seats = seatLayout(rows, cols, prem, rec);
       screens.push(

@@ -165,7 +165,7 @@ function ShowForm({ show, onDone }: { show: Show | null; onDone: () => void }) {
         error={errors.basePrice}
       />
       <p className="text-sm text-ink/60 sm:col-span-2">
-        End time is set from the movie's length. Premium seats cost 1.5×, recliners 2×.
+        End time is set from the movie's length. Gold seats cost 1.5×, Premium seats 2×.
       </p>
       {errors.form && (
         <p role="alert" className="text-velvet sm:col-span-2">

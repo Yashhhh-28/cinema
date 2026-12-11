@@ -87,6 +87,8 @@ model Seat {
   screen       Screen        @relation(fields: [screenId], references: [id], onDelete: Cascade)
   row          String        @db.VarChar(2)
   number       Int
+  // grid column in the seat map; gaps between columns are aisles (0 = legacy seat, use number)
+  col          Int           @default(0)
   type         SeatType      @default(REGULAR)
   bookingSeats BookingSeat[]
   seatLocks    SeatLock[]

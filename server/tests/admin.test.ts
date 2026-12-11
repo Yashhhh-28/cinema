@@ -1,4 +1,5 @@
 import { http, prisma, resetDb, showFixture, userWithToken } from './helpers';
+import { seatLayout } from '../src/lib/seats';
 
 let admin: string;
 beforeAll(async () => {
@@ -18,10 +19,26 @@ describe('admin catalog', () => {
       .set('Authorization', admin)
       .send({ name: 'S1', rows: 4, cols: 5, premiumRows: 1, reclinerRows: 1 });
     expect(s.status).toBe(201);
-    expect(s.body.data.totalSeats).toBe(20);
+    expect(s.body.data.totalSeats).toBe(24); // 2 regular x5, 1 front gold x5, back premium row 5+4
     const seats = await prisma.seat.findMany({ where: { screenId: s.body.data.id } });
-    expect(seats.filter((x) => x.type === 'RECLINER').map((x) => x.row)).toEqual(Array(5).fill('D'));
-    expect(seats.filter((x) => x.type === 'PREMIUM').map((x) => x.row)).toEqual(Array(5).fill('C'));
+    expect(seats.filter((x) => x.type === 'RECLINER').map((x) => x.row)).toEqual(Array(9).fill('A'));
+    expect(seats.filter((x) => x.type === 'PREMIUM').map((x) => x.row)).toEqual(Array(5).fill('B'));
+  });
+
+  it('builds the tiered layout: regular front rows, gold rows with side blocks, wide premium back row', () => {
+    const seats = seatLayout(7, 16, 4, 1);
+    const row = (r: string) => seats.filter((s) => s.row === r);
+    expect(['G', 'F'].map((r) => row(r).length)).toEqual([16, 16]);
+    expect(row('G').every((s) => s.type === 'REGULAR')).toBe(true);
+    expect(row('E')).toHaveLength(16); // front gold row: centre block only
+    for (const r of ['D', 'C', 'B']) {
+      expect(row(r).every((s) => s.type === 'PREMIUM')).toBe(true);
+      expect(row(r).map((s) => s.col)).toEqual([1, 2, 3, ...Array.from({ length: 16 }, (_, i) => 5 + i), 22, 23, 24]);
+      expect(row(r).map((s) => s.number)).toEqual(Array.from({ length: 22 }, (_, i) => i + 1));
+    }
+    expect(row('A')).toHaveLength(20);
+    expect(row('A').every((s) => s.type === 'RECLINER')).toBe(true);
+    expect(row('A')[0].col).toBe(3);
   });
 
   it('rejects overlapping shows on the same screen', async () => {

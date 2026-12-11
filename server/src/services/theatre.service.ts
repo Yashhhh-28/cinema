@@ -18,7 +18,7 @@ export const screenSchema = z
     reclinerRows: z.coerce.number().int().min(0).default(0),
   })
   .refine((s) => s.premiumRows + s.reclinerRows <= s.rows, {
-    message: 'Premium + recliner rows cannot exceed total rows',
+    message: 'Gold + Premium rows cannot exceed total rows',
     path: ['premiumRows'],
   });
 

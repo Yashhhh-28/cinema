@@ -14,18 +14,13 @@ const METHODS = [
 ] as const;
 
 const seatStyle: Record<Seat['status'], string> = {
-  AVAILABLE: 'bg-white border-2 hover:border-velvet hover:bg-velvet/10',
-  MINE: 'bg-brass border-2 border-brass text-ink',
-  LOCKED: 'bg-booked/40 border-2 border-transparent cursor-not-allowed',
-  BOOKED: 'bg-booked border-2 border-booked cursor-not-allowed text-white/80',
+  AVAILABLE: 'bg-[#8b8e95] text-[#2b2c30] hover:bg-white',
+  MINE: 'bg-[#f2c230] text-[#2b2c30]',
+  LOCKED: 'bg-[#55575d] text-white/40 cursor-not-allowed',
+  BOOKED: 'bg-[#2f6fe0] text-white/80 cursor-not-allowed',
 };
-// available seats show their class by border colour; others by state
-const availableBorder = {
-  REGULAR: 'border-ink/25',
-  PREMIUM: 'border-brass',
-  RECLINER: 'border-brass bg-brass/15',
-};
-const typeLabel = { REGULAR: 'Regular', PREMIUM: 'Premium', RECLINER: 'Recliner' };
+// DB enum names predate the tier names: PREMIUM seats are the Gold tier, RECLINER the Premium tier
+const typeLabel = { REGULAR: 'Regular', PREMIUM: 'Gold', RECLINER: 'Premium' };
 
 export function SeatSelectPage() {
   const { id } = useParams();
@@ -74,7 +69,10 @@ export function SeatSelectPage() {
     hold.mutate(s.status === 'MINE' ? ids.filter((x) => x !== s.id) : [...ids, s.id]);
   };
 
-  const rows = [...Map.groupBy(seats, (s) => s.row)];
+  // front row (highest letter) nearest the screen; legacy seats without a grid column fall back to their number
+  const rows = [...Map.groupBy(seats, (s) => s.row)].sort(([a], [b]) => b.localeCompare(a));
+  const colOf = (s: Seat) => s.col || s.number;
+  const width = Math.max(1, ...seats.map(colOf));
   const total = mine.reduce((sum, s) => sum + Number(s.price), 0);
   const expired = left === 0 && mine.length > 0;
 
@@ -88,40 +86,61 @@ export function SeatSelectPage() {
           {show.screen.theatre.name}, {show.screen.name}. {dateTime(show.startTime)}
         </p>
 
-        <div className="mt-8 overflow-x-auto rounded-2xl bg-velvet-deep px-4 pb-8 pt-6 text-white">
-          <div className="mx-auto mb-10 max-w-md">
+        <div className="mt-8 overflow-x-auto rounded-2xl bg-[#2b2c30] px-4 pb-8 pt-6 text-white">
+          <div className="mx-auto mb-8 max-w-lg">
             <div className="screen-arc" />
-            <p className="-mt-6 text-center text-sm text-white/70">Screen this way</p>
+            <p className="-mt-3 text-center font-display text-2xl font-bold tracking-wide text-[#f2c230]">
+              SCREEN
+            </p>
           </div>
-          <div className="mx-auto w-max space-y-2">
-            {rows.map(([row, rs]) => (
-              <div key={row} className="flex items-center gap-1.5">
-                <span className="w-5 text-right text-xs font-bold text-white/60" aria-hidden>
+          <div
+            className="mx-auto grid w-max items-center gap-1 [--seat:1.5rem] sm:[--seat:1.625rem]"
+            style={{ gridTemplateColumns: `1.5rem repeat(${width}, var(--seat))` }}
+          >
+            {rows.map(([row, rs], i) => {
+              const type = rs![0].type;
+              const newTier = i === 0 || rows[i - 1][1]![0].type !== type;
+              return [
+                newTier && (
+                  <p
+                    key={`tier-${row}`}
+                    className="pb-1 pt-4 text-center text-sm font-bold tracking-wide text-[#f2c230]"
+                    style={{ gridColumn: '1 / -1' }}
+                  >
+                    {typeLabel[type].toUpperCase()}{' '}
+                    <span className="font-normal text-white/60">{money(rs![0].price)}</span>
+                  </p>
+                ),
+                <span
+                  key={`label-${row}`}
+                  className="text-center text-xs font-bold text-white/60"
+                  style={{ gridColumn: 1 }}
+                  aria-hidden
+                >
                   {row}
-                </span>
-                {rs!.map((s) => (
+                </span>,
+                ...rs!.map((s) => (
                   <button
                     key={s.id}
+                    style={{ gridColumn: colOf(s) + 1, gridRow: 'span 1' }}
                     onClick={() => toggle(s)}
                     disabled={s.status === 'BOOKED' || s.status === 'LOCKED'}
                     aria-pressed={s.status === 'MINE'}
                     aria-label={`Row ${s.row} seat ${s.number}, ${typeLabel[s.type]}, ${money(s.price)}, ${s.status.toLowerCase()}`}
                     title={`${s.row}${s.number} ${typeLabel[s.type]} ${money(s.price)}`}
-                    className={`seat h-7 w-7 text-[10px] font-bold text-ink/60 sm:h-8 sm:w-8 ${seatStyle[s.status]} ${s.type === 'RECLINER' ? 'sm:w-10' : ''} ${s.status === 'AVAILABLE' ? availableBorder[s.type] : ''}`}
+                    className={`seat h-(--seat) w-(--seat) text-[9px] font-bold sm:text-[10px] ${seatStyle[s.status]}`}
                   >
                     {s.number}
                   </button>
-                ))}
-              </div>
-            ))}
+                )),
+              ];
+            })}
           </div>
-          <ul className="mt-8 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-white/80">
-            <Legend cls={seatStyle.AVAILABLE + ' ' + availableBorder.REGULAR} label="Regular" />
-            <Legend cls={seatStyle.MINE} label="Your seats" />
-            <Legend cls={seatStyle.LOCKED} label="Held by someone" />
-            <Legend cls={seatStyle.BOOKED} label="Booked" />
-            <Legend cls={seatStyle.AVAILABLE + ' ' + availableBorder.PREMIUM} label="Premium 1.5×" />
-            <Legend cls={seatStyle.AVAILABLE + ' ' + availableBorder.RECLINER} label="Recliner 2×" />
+          <ul className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-white/80">
+            <Legend cls={seatStyle.AVAILABLE} label="Available" />
+            <Legend cls={seatStyle.BOOKED} label="Occupied" />
+            <Legend cls={seatStyle.MINE} label="Selected" />
+            <Legend cls={seatStyle.LOCKED} label="On hold" />
           </ul>
         </div>
       </section>

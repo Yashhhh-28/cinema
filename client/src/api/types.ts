@@ -34,6 +34,7 @@ export type Seat = {
   id: number;
   row: string;
   number: number;
+  col: number;
   type: SeatType;
   price: string;
   status: SeatStatus;
